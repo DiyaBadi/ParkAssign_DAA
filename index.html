@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ParkAssign // DAA — Smart Parking Lot &amp; EV Charger Allocator</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .lp-nav {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lp-nav-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .lp-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .lp-links a:hover {
+      color: var(--text);
+    }
+
+    .hero {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 52px 24px 40px;
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 3.6vw, 2.75rem);
+      font-weight: 700;
+      line-height: 1.14;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      margin: 0 0 14px;
+    }
+
+    .hero p {
+      font-size: 15.5px;
+      color: var(--text-secondary);
+      margin: 0 0 24px;
+      max-width: 540px;
+      line-height: 1.6;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .hero-stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .hero-stat strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .hero-stat span {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Schematic 16-bay preview card */
+    .preview-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .preview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .mini-bay {
+      border-radius: var(--radius-sm);
+      padding: 9px 6px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+    }
+
+    .mini-bay small {
+      display: block;
+      font-weight: 500;
+      font-size: 10px;
+      margin-top: 2px;
+    }
+
+    .mini-bay.free {
+      background: var(--free-bg);
+      border-color: var(--free-border);
+      color: var(--free-text);
+    }
+
+    .mini-bay.occ {
+      background: var(--occ-bg);
+      border-color: var(--occ-border);
+      color: var(--occ-text);
+    }
+
+    .mini-bay.ev {
+      background: var(--chg-bg);
+      border-color: var(--chg-border);
+      color: var(--chg-text);
+    }
+
+    .mini-bay.ev-free {
+      background: var(--free-bg);
+      border-color: var(--free-border);
+      color: var(--free-text);
+    }
+
+    .section {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    .section-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 4px;
+    }
+
+    .section-sub {
+      color: var(--text-secondary);
+      margin: 0 0 20px;
+      font-size: 14px;
+    }
+
+    .how-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .how-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .how-step {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .how-card h3 {
+      font-size: 14.5px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .how-card p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+
+    .module-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+      transition: border-color var(--transition), background-color var(--transition);
+    }
+
+    .module-card:hover {
+      border-color: var(--primary);
+      background: #FAFCFF;
+    }
+
+    .module-tag {
+      display: inline-block;
+      align-self: flex-start;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+      margin-bottom: 10px;
+    }
+
+    .module-card h3 {
+      margin: 0 0 6px;
+      font-size: 15.5px;
+      font-weight: 600;
+    }
+
+    .module-card p {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      flex: 1;
+    }
+
+    .module-link {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    @media (max-width: 900px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding-top: 32px;
+      }
+
+      .hero-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .how-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="lp-nav">
+    <div class="lp-nav-inner">
+      <a href="index.html" class="brand" style="padding:0;">
+        <div class="brand-mark">P</div>
+        <div>
+          <div class="brand-title">ParkAssign <span class="brand-badge">DAA</span></div>
+          <div class="brand-sub">Smart Lot &amp; EV Allocator</div>
+        </div>
+      </a>
+      <nav class="lp-links">
+        <a href="#how-it-works">How It Works</a>
+        <a href="#modules">Modules</a>
+        <a href="inspector.html">Presets</a>
+        <a href="dashboard.html" class="btn btn-primary" style="height:34px; padding:0 14px;">Open Dashboard</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <div class="hero-pill">16-Bay Smart Parking &amp; EV Simulation</div>
+        <h1>Smart Parking Slot &amp; EV Charger Allocator</h1>
+        <p>
+          Simulate real-time vehicle check-ins, nearest-bay assignment, hourly EV power scheduling,
+          and backtracking swap chains across one shared 16-bay lot.
+        </p>
+        <div class="hero-actions">
+          <a href="dashboard.html" class="btn btn-primary">Start Simulator &rarr;</a>
+          <a href="#how-it-works" class="btn btn-secondary">How It Works</a>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat"><strong>10</strong><span>Standard Bays</span></div>
+          <div class="hero-stat"><strong>6</strong><span>EV Chargers</span></div>
+          <div class="hero-stat"><strong>5</strong><span>DAA Modules</span></div>
+          <div class="hero-stat"><strong>4</strong><span>Lab Presets</span></div>
+        </div>
+      </div>
+
+      <div class="preview-card" aria-label="16-bay schematic preview">
+        <div class="preview-head">
+          <span>Lot Schematic (B01–B16 · 10 Standard, 6 EV)</span>
+          <span class="mono" id="lp-sync-status" style="color:var(--primary);">Live Sync</span>
+        </div>
+        <div class="mini-grid" id="lp-mini-grid"></div>
+        <div class="legend" style="margin-top:12px;">
+          <span class="legend-item"><span class="swatch swatch-free"></span>Free</span>
+          <span class="legend-item"><span class="swatch swatch-std"></span>Occupied</span>
+          <span class="legend-item"><span class="swatch swatch-ev"></span>EV Active</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="how-it-works" style="padding-bottom: 12px;">
+      <h2 class="section-title">How It Works</h2>
+      <p class="section-sub">A single persistent 16-bay lot state powers all five DAA algorithms in real time.</p>
+      <div class="how-grid">
+        <div class="how-card">
+          <div class="how-step">01 // ASSIGN</div>
+          <h3>Greedy Check-In &amp; O(1) Lookup</h3>
+          <p>Two Binary Min-Heaps dispatch the nearest Standard or EV bay in O(log B), tracked in an active Hash Map.</p>
+        </div>
+        <div class="how-card">
+          <div class="how-step">02 // OPTIMIZE</div>
+          <h3>Sort, Search &amp; EV Power DP</h3>
+          <p>Query bay distances with Merge Sort + Binary Search, and allocate hourly kW across EVs using Bounded Knapsack DP.</p>
+        </div>
+        <div class="how-card">
+          <div class="how-step">03 // REASSIGN</div>
+          <h3>Bounded Backtracking Swaps</h3>
+          <p>When all 6 EV bays fill up, bounded DFS relocates flexible non-charging vehicles within max walk distance.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="modules">
+      <h2 class="section-title">Modules</h2>
+      <p class="section-sub">Open any workspace module below. All state updates sync automatically via localStorage.</p>
+      <div class="module-grid">
+        <a href="dashboard.html" class="module-card">
+          <span class="module-tag">Greedy · Min-Heap O(log B) · Hash Map O(1)</span>
+          <h3>Parking Lot Dashboard</h3>
+          <p>Live 16-bay occupancy grid, vehicle check-in/out, ticket lookup in O(1), and FIFO waiting queue dispatch.</p>
+          <span class="module-link">Open Dashboard &rarr;</span>
+        </a>
+        <a href="algorithms.html" class="module-card">
+          <span class="module-tag">Divide &amp; Conquer · O(n log n) / O(log n)</span>
+          <h3>Sort &amp; Search</h3>
+          <p>Recursive Merge Sort with lower/upper-bound Binary Search range queries over live bay and vehicle records.</p>
+          <span class="module-link">Open Sort &amp; Search &rarr;</span>
+        </a>
+        <a href="ev-scheduler.html" class="module-card">
+          <span class="module-tag">Dynamic Programming · O(T · M · B · C)</span>
+          <h3>EV Power Scheduler</h3>
+          <p>Distributes hourly grid power across active EVs before departure deadlines under charger rate caps.</p>
+          <span class="module-link">Open EV Scheduler &rarr;</span>
+        </a>
+        <a href="rush-reassign.html" class="module-card">
+          <span class="module-tag">Backtracking · Bounded DFS (d &le; 4)</span>
+          <h3>Rush Reassign</h3>
+          <p>Searches valid swap chains among flexible parked vehicles when all 6 EV bays are occupied.</p>
+          <span class="module-link">Open Rush Reassign &rarr;</span>
+        </a>
+        <a href="inspector.html" class="module-card">
+          <span class="module-tag">2 Min-Heaps · Hash Map · FIFO Queue</span>
+          <h3>DS Inspector</h3>
+          <p>Load one-click lab scenarios and inspect the live Standard Min-Heap, EV Min-Heap, Hash Map, and Queue.</p>
+          <span class="module-link">Open DS Inspector &rarr;</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      const E = window.ParkEngine;
+      function renderPreview() {
+        const state = E.loadState();
+        const grid = document.getElementById("lp-mini-grid");
+        let occCount = 0;
+        grid.innerHTML = state.bays.map(function (b) {
+          const isOcc = Boolean(b.occupiedBy);
+          if (isOcc) occCount += 1;
+          let cls = "free";
+          if (isOcc) {
+            cls = b.type === "EV" ? "ev" : "occ";
+          }
+          const sub = b.type === "EV" ? "EV " + b.distance + "m" : b.distance + "m";
+          return '<div class="mini-bay ' + cls + '">' + b.bayId + "<small>" + sub + "</small></div>";
+        }).join("");
+        document.getElementById("lp-sync-status").textContent = occCount + " / 16 Occupied";
+      }
+      window.addEventListener("storage", renderPreview);
+      renderPreview();
+    })();
+  </script>
+</body>
+
+</html>

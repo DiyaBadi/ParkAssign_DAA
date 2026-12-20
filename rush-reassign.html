@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EV Rush Reassignment — ParkAssign // DAA</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Workspace Navigation">
+      <div class="sidebar-brand">
+        <a href="index.html" class="brand" style="padding:0;">
+          <div class="brand-mark">P</div>
+          <div>
+            <div class="brand-title">ParkAssign <span class="brand-badge">DAA</span></div>
+            <div class="brand-sub">Smart Lot &amp; EV Allocator</div>
+          </div>
+        </a>
+      </div>
+
+      <div class="sidebar-section-label">Workspace</div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="sidebar-link">
+          <span>Parking Dashboard</span>
+          <span class="sidebar-link-tag">Greedy</span>
+        </a>
+        <a href="algorithms.html" class="sidebar-link">
+          <span>Sort &amp; Search</span>
+          <span class="sidebar-link-tag">D&amp;C</span>
+        </a>
+        <a href="ev-scheduler.html" class="sidebar-link">
+          <span>EV Scheduler</span>
+          <span class="sidebar-link-tag">DP</span>
+        </a>
+        <a href="rush-reassign.html" class="sidebar-link active">
+          <span>Rush Reassign</span>
+          <span class="sidebar-link-tag">DFS</span>
+        </a>
+        <a href="inspector.html" class="sidebar-link">
+          <span>DS Inspector</span>
+          <span class="sidebar-link-tag">State</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="index.html" class="sidebar-back">&larr; Landing Page</a>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="ws-topbar">
+        <div class="ws-topbar-left">
+          <button type="button" class="btn-back" onclick="goBack()">&larr; Back</button>
+          <span class="breadcrumb">Workspace / <strong>Rush Reassign</strong></span>
+        </div>
+        <span class="complexity-pill">Backtracking DFS · Depth &le; 4</span>
+      </header>
+
+      <main class="ws-content">
+        <div class="page-header">
+          <div>
+            <h1>EV Rush Reassignment</h1>
+            <p class="subtitle">Bounded DFS swap search relocating flexible parked vehicles when all 6 EV charger bays are occupied.</p>
+          </div>
+        </div>
+
+        <section class="status-strip">
+          <div class="stat-card">
+            <div class="stat-label">EV Bays Free</div>
+            <div class="stat-value" id="bt-ev-free">0 / 6</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Standard Bays Free</div>
+            <div class="stat-value" id="bt-std-free">0 / 10</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Nodes Explored</div>
+            <div class="stat-value" id="bt-nodes">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Search Result</div>
+            <div class="stat-value" id="bt-status">READY</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Execution Time</div>
+            <div class="stat-value" id="bt-time">0.0 &micro;s</div>
+          </div>
+        </section>
+
+        <div class="grid-equal">
+          <!-- Left Column: Form + Visual Swap Chain + EV Bay Table -->
+          <div>
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title">Incoming Rush EV Simulation</h2>
+                <span class="badge badge-rush">EV RUSH</span>
+              </div>
+              <form id="rush-form">
+                <div class="form-grid">
+                  <div class="form-row">
+                    <label for="rush-plate">Arriving EV Plate</label>
+                    <input id="rush-plate" type="text" value="KA09RUSH" maxlength="16" required />
+                  </div>
+                  <div class="form-row">
+                    <label for="rush-stay">Stay Duration (hrs)</label>
+                    <input id="rush-stay" type="number" min="1" max="12" value="3" required />
+                  </div>
+                  <div class="form-row">
+                    <label for="rush-kwh">Charge Needed (kWh)</label>
+                    <input id="rush-kwh" type="number" min="1" max="80" value="18" required />
+                  </div>
+                  <div class="form-row">
+                    <label for="rush-depth">Max Backtrack Depth</label>
+                    <input id="rush-depth" type="number" min="1" max="6" value="4" required />
+                  </div>
+                </div>
+                <div class="btn-row">
+                  <button type="submit" class="btn btn-primary">Run Backtracking Search</button>
+                  <button type="button" id="btn-commit-swap" class="btn btn-secondary" disabled>Commit Swap &amp; Admit EV</button>
+                  <button type="button" id="btn-queue-rush" class="btn btn-danger-outline">Enqueue in FIFO Queue</button>
+                </div>
+              </form>
+              <div id="rush-notice" class="notice" style="display: none;"></div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title">Final Valid Swap Sequence</h2>
+                <span class="card-meta" id="swap-count-meta">0 Moves</span>
+              </div>
+              <div id="swap-plan-box" class="muted">Run Backtracking Search to compute a valid swap chain.</div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title">Current EV Bay Occupancy</h2>
+                <span class="card-meta">6 Charger Bays</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Bay</th>
+                      <th>Dist</th>
+                      <th>Occupant</th>
+                      <th>Charge</th>
+                      <th>Flexible</th>
+                      <th>Max Walk</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ev-bays-body"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Column: Step-by-Step Backtracking Search Trace -->
+          <div>
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title">Backtracking Search Trace (DFS)</h2>
+                <span class="card-meta" id="trace-count">0 Steps</span>
+              </div>
+              <div id="trace-box" class="trace-log">
+                <span class="muted">Click "Run Backtracking Search" to trace every TRY, PRUNE, BACKTRACK, and SUCCESS step.</span>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      const E = window.ParkEngine;
+
+      let lastSearchResult = null;
+
+      const elNotice = document.getElementById("rush-notice");
+      const elCommitBtn = document.getElementById("btn-commit-swap");
+
+      function showNotice(type, msg) {
+        elNotice.style.display = "block";
+        elNotice.className = "notice " + type;
+        elNotice.textContent = msg;
+      }
+
+      function renderOccupancy() {
+        const state = E.loadState();
+        const { standardHeap, evHeap, activeMap } = E.buildRuntimeStructures(state);
+
+        document.getElementById("bt-ev-free").textContent = `${evHeap.size()} / 6`;
+        document.getElementById("bt-std-free").textContent = `${standardHeap.size()} / 10`;
+
+        const tbody = document.getElementById("ev-bays-body");
+        const evBays = state.bays.filter((b) => b.type === "EV");
+        tbody.innerHTML = evBays.map((b) => {
+          const rec = b.occupiedBy ? activeMap.get(b.occupiedBy) : null;
+          if (!rec) {
+            return `
+              <tr>
+                <td class="mono"><strong>${b.bayId}</strong></td>
+                <td class="mono">${b.distance}m</td>
+                <td colspan="4"><span class="badge badge-free">FREE</span></td>
+              </tr>
+            `;
+          }
+          return `
+            <tr>
+              <td class="mono"><strong>${b.bayId}</strong></td>
+              <td class="mono">${b.distance}m</td>
+              <td class="mono">${rec.plate} (${rec.ticketId})</td>
+              <td class="mono">${rec.chargeNeeded} kWh</td>
+              <td class="mono">${rec.flexible ? "YES" : "NO"}</td>
+              <td class="mono">${rec.maxWalkDist}m</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      function runSearch() {
+        const depth = Math.max(1, Math.min(6, parseInt(document.getElementById("rush-depth").value, 10) || 4));
+        const res = E.runRushBacktracking(depth);
+        lastSearchResult = res;
+
+        document.getElementById("bt-nodes").textContent = String(res.nodesExplored);
+        document.getElementById("bt-time").textContent = E.formatUs(res.durationUs);
+        document.getElementById("bt-status").textContent = res.found ? `FOUND (${res.freedEvBayId})` : "NO SWAP";
+        document.getElementById("trace-count").textContent = `${res.trace.length} Step${res.trace.length === 1 ? "" : "s"}`;
+
+        const traceBox = document.getElementById("trace-box");
+        traceBox.innerHTML = res.trace.map((entry, idx) => {
+          return `
+            <div class="trace-row">
+              <span class="muted" style="min-width:34px;">#${idx + 1}</span>
+              <span class="trace-tag ${entry.type}">${entry.type} d=${entry.step}</span>
+              <span>${entry.text}</span>
+            </div>
+          `;
+        }).join("");
+
+        const swapBox = document.getElementById("swap-plan-box");
+        document.getElementById("swap-count-meta").textContent = `${res.moves.length} Move${res.moves.length === 1 ? "" : "s"}`;
+
+        if (res.found) {
+          elCommitBtn.disabled = false;
+          if (res.alreadyFree) {
+            swapBox.innerHTML = `
+              <div class="swap-chain">
+                <div class="swap-step-card">
+                  <span class="swap-node target">${res.freedEvBayId} (FREE)</span>
+                  <span class="swap-arrow">&rarr;</span>
+                  <span>Ready for Rush EV</span>
+                </div>
+              </div>
+              <div class="notice ok" style="margin-top:0;">EV bay <strong>${res.freedEvBayId}</strong> is already free. Click "Commit Swap &amp; Admit EV" to park immediately.</div>
+            `;
+          } else {
+            const chainNodes = res.moves.map((m, i) => `
+              <div class="swap-step-card">
+                <span class="muted">Step ${i + 1}</span>
+                <span class="swap-node">${m.fromBayId} (${m.fromDist}m)</span>
+                <span class="swap-arrow">&rarr;</span>
+                <span class="swap-node target">${m.toBayId} (${m.toDist}m)</span>
+                <span class="muted">${m.plate}</span>
+              </div>
+            `).join("");
+
+            const stepsHtml = res.moves.map((m, i) =>
+              `<div class="mono" style="font-size:12px; margin-bottom:4px;">Step ${i + 1}: Move <strong>${m.plate}</strong> (${m.ticketId}) from <strong>${m.fromBayId}</strong> (${m.fromDist}m) &rarr; <strong>${m.toBayId}</strong> (${m.toDist}m)</div>`
+            ).join("");
+
+            swapBox.innerHTML =
+              `<div class="swap-chain">${chainNodes}<div class="swap-step-card"><span class="swap-arrow">&rarr;</span><span class="swap-node target">Admit EV &rarr; ${res.freedEvBayId}</span></div></div>` +
+              stepsHtml +
+              `<div class="notice ok">Result: EV bay <strong>${res.freedEvBayId}</strong> freed for incoming Rush EV.</div>`;
+          }
+          showNotice("ok", `Valid reassignment found freeing ${res.freedEvBayId} in ${res.moves.length} move(s).`);
+        } else {
+          elCommitBtn.disabled = true;
+          swapBox.innerHTML = `<div class="notice err" style="margin-top:0;">No valid bounded swap sequence found within depth ${depth}. All EV bay occupants are charging or blocked by walk-distance limits.</div>`;
+          showNotice("err", "No valid swap found. You can add the Rush EV to the FIFO Waiting Queue.");
+        }
+
+        renderOccupancy();
+      }
+
+      document.getElementById("rush-form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        runSearch();
+      });
+
+      elCommitBtn.addEventListener("click", function () {
+        if (!lastSearchResult || !lastSearchResult.found) return;
+        const res = E.commitRushSwap(lastSearchResult.moves, lastSearchResult.freedEvBayId, {
+          plate: document.getElementById("rush-plate").value,
+          stayHours: document.getElementById("rush-stay").value,
+          chargeNeeded: document.getElementById("rush-kwh").value
+        });
+        if (res.status === "admitted") {
+          showNotice("ok", res.message);
+          elCommitBtn.disabled = true;
+          lastSearchResult = null;
+          renderOccupancy();
+        } else {
+          showNotice("err", res.message);
+        }
+      });
+
+      document.getElementById("btn-queue-rush").addEventListener("click", function () {
+        const res = E.checkInVehicle({
+          plate: document.getElementById("rush-plate").value,
+          vehicleType: "EV",
+          stayHours: document.getElementById("rush-stay").value,
+          chargeNeeded: document.getElementById("rush-kwh").value,
+          flexible: false,
+          maxWalkDist: 45
+        });
+        showNotice(res.status === "assigned" ? "ok" : "warn", res.message);
+        renderOccupancy();
+      });
+
+      window.addEventListener("storage", renderOccupancy);
+      renderOccupancy();
+    })();
+  </script>
+</body>
+
+</html>

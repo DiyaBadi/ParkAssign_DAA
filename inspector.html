@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DS Inspector &amp; Presets — ParkAssign // DAA</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Workspace Navigation">
+      <div class="sidebar-brand">
+        <a href="index.html" class="brand" style="padding:0;">
+          <div class="brand-mark">P</div>
+          <div>
+            <div class="brand-title">ParkAssign <span class="brand-badge">DAA</span></div>
+            <div class="brand-sub">Smart Lot &amp; EV Allocator</div>
+          </div>
+        </a>
+      </div>
+
+      <div class="sidebar-section-label">Workspace</div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="sidebar-link">
+          <span>Parking Dashboard</span>
+          <span class="sidebar-link-tag">Greedy</span>
+        </a>
+        <a href="algorithms.html" class="sidebar-link">
+          <span>Sort &amp; Search</span>
+          <span class="sidebar-link-tag">D&amp;C</span>
+        </a>
+        <a href="ev-scheduler.html" class="sidebar-link">
+          <span>EV Scheduler</span>
+          <span class="sidebar-link-tag">DP</span>
+        </a>
+        <a href="rush-reassign.html" class="sidebar-link">
+          <span>Rush Reassign</span>
+          <span class="sidebar-link-tag">DFS</span>
+        </a>
+        <a href="inspector.html" class="sidebar-link active">
+          <span>DS Inspector</span>
+          <span class="sidebar-link-tag">State</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="index.html" class="sidebar-back">&larr; Landing Page</a>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="ws-topbar">
+        <div class="ws-topbar-left">
+          <button type="button" class="btn-back" onclick="goBack()">&larr; Back</button>
+          <span class="breadcrumb">Workspace / <strong>DS Inspector</strong></span>
+        </div>
+        <span class="complexity-pill">2 Min-Heaps · Hash Map · FIFO Queue</span>
+      </header>
+
+      <main class="ws-content">
+        <div class="page-header">
+          <div>
+            <h1>DS Inspector &amp; Presets</h1>
+            <p class="subtitle">Load deterministic lab scenarios and inspect internal Min-Heaps, Hash Map registry, and FIFO Queue state.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btn-run-bench" class="btn btn-secondary">Benchmark All Algorithms</button>
+            <button type="button" class="btn btn-danger-outline" data-preset="reset">Reset Empty Lot</button>
+          </div>
+        </div>
+
+        <!-- 4 Demo Scenario Cards -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Demo Scenarios (Lab Presets)</h2>
+            <span class="card-meta">Updates localStorage across all pages</span>
+          </div>
+          <div class="preset-grid" id="preset-grid">
+            <div class="preset-card" data-preset-card="normal">
+              <div class="preset-card-top">
+                <h3>1. Normal Flow</h3>
+                <span class="badge badge-primary preset-active-badge" style="display:none;">Active</span>
+              </div>
+              <p>7 mixed vehicles parked across Standard &amp; EV bays; both Min-Heaps retain free bays.</p>
+              <div class="preset-actions">
+                <button type="button" class="btn btn-sm btn-primary" data-preset="normal">Load Scenario</button>
+                <a href="dashboard.html" class="preset-open-link" style="display:none; font-size:12.5px; font-weight:600; color:var(--primary);">Open in Dashboard &rarr;</a>
+              </div>
+            </div>
+
+            <div class="preset-card" data-preset-card="full_queue">
+              <div class="preset-card-top">
+                <h3>2. Full Lot Queue</h3>
+                <span class="badge badge-primary preset-active-badge" style="display:none;">Active</span>
+              </div>
+              <p>All 16/16 bays occupied with 3 overflow vehicles waiting in the FIFO Queue.</p>
+              <div class="preset-actions">
+                <button type="button" class="btn btn-sm btn-primary" data-preset="full_queue">Load Scenario</button>
+                <a href="dashboard.html" class="preset-open-link" style="display:none; font-size:12.5px; font-weight:600; color:var(--primary);">Open in Dashboard &rarr;</a>
+              </div>
+            </div>
+
+            <div class="preset-card" data-preset-card="ev_bottleneck">
+              <div class="preset-card-top">
+                <h3>3. EV Power Bottleneck</h3>
+                <span class="badge badge-primary preset-active-badge" style="display:none;">Active</span>
+              </div>
+              <p>5 EVs requesting 88 kWh total under a 22 kW/hr grid budget and 11 kW charger cap.</p>
+              <div class="preset-actions">
+                <button type="button" class="btn btn-sm btn-primary" data-preset="ev_bottleneck">Load Scenario</button>
+                <a href="dashboard.html" class="preset-open-link" style="display:none; font-size:12.5px; font-weight:600; color:var(--primary);">Open in Dashboard &rarr;</a>
+              </div>
+            </div>
+
+            <div class="preset-card" data-preset-card="ev_rush">
+              <div class="preset-card-top">
+                <h3>4. EV Rush Reassign</h3>
+                <span class="badge badge-primary preset-active-badge" style="display:none;">Active</span>
+              </div>
+              <p>All 6 EV bays occupied with a 2-step backtracking swap chain available via B04 &rarr; B15.</p>
+              <div class="preset-actions">
+                <button type="button" class="btn btn-sm btn-primary" data-preset="ev_rush">Load Scenario</button>
+                <a href="dashboard.html" class="preset-open-link" style="display:none; font-size:12.5px; font-weight:600; color:var(--primary);">Open in Dashboard &rarr;</a>
+              </div>
+            </div>
+          </div>
+          <div id="preset-notice" class="notice" style="display: none;"></div>
+        </section>
+
+        <!-- Runtime Metrics -->
+        <section class="status-strip">
+          <div class="stat-card">
+            <div class="stat-label">Greedy Heap Op</div>
+            <div class="stat-value" id="rt-greedy">0.0 &micro;s</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Merge Sort</div>
+            <div class="stat-value" id="rt-sort">0.0 &micro;s</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Binary Search</div>
+            <div class="stat-value" id="rt-bs">0.0 &micro;s</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">DP EV Scheduler</div>
+            <div class="stat-value" id="rt-dp">0.0 &micro;s</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Backtracking</div>
+            <div class="stat-value" id="rt-bt">0.0 &micro;s</div>
+          </div>
+        </section>
+
+        <!-- Live Data Structures State Summary Table -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Live Data Structures State</h2>
+            <span class="card-meta">Reconstructed from shared state</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data Structure</th>
+                  <th>Complexity</th>
+                  <th style="text-align:right;">Current Size</th>
+                  <th>Live Contents (Ordered Snapshot)</th>
+                </tr>
+              </thead>
+              <tbody id="ds-summary-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- FIFO Waiting Queue -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">FIFO Waiting Queue</h2>
+            <span class="card-meta" id="ins-queue-meta">0 Entries</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pos</th>
+                  <th>Wait ID</th>
+                  <th>Plate</th>
+                  <th>Type</th>
+                  <th>Stay (hrs)</th>
+                  <th>Charge (kWh)</th>
+                  <th>Requested At</th>
+                </tr>
+              </thead>
+              <tbody id="ins-queue-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Hash Map Registry -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Hash Map: Active Vehicle Registry (Ticket ID &rarr; Record)</h2>
+            <span class="card-meta" id="ins-map-meta">0 Entries</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Key (Ticket ID)</th>
+                  <th>Plate</th>
+                  <th>Bay ID</th>
+                  <th>Bay Type</th>
+                  <th>Vehicle</th>
+                  <th>Entry</th>
+                  <th>Stay</th>
+                  <th>Charge</th>
+                  <th>Flexible</th>
+                  <th>Max Walk</th>
+                </tr>
+              </thead>
+              <tbody id="ins-map-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      const E = window.ParkEngine;
+      const elNotice = document.getElementById("preset-notice");
+
+      function showNotice(type, msg) {
+        elNotice.style.display = "block";
+        elNotice.className = "notice " + type;
+        elNotice.textContent = msg;
+      }
+
+      function detectActivePreset(state) {
+        const occPlates = Object.values(state.activeVehicles || {}).map((v) => v.plate);
+        if (occPlates.includes("KA01EV11") && occPlates.length === 7) return "normal";
+        if (occPlates.includes("EV-101") && occPlates.length === 16 && (state.waitingQueue || []).length === 3) return "full_queue";
+        if (occPlates.includes("EV-URG-1") && occPlates.length === 6) return "ev_bottleneck";
+        if (occPlates.includes("EV-FLEX-0") && occPlates.length === 15) return "ev_rush";
+        return null;
+      }
+
+      function renderPresetCards(activeKey) {
+        document.querySelectorAll("[data-preset-card]").forEach(function (card) {
+          const key = card.getAttribute("data-preset-card");
+          const isActive = key === activeKey;
+          card.classList.toggle("active", isActive);
+          const badge = card.querySelector(".preset-active-badge");
+          const link = card.querySelector(".preset-open-link");
+          if (badge) badge.style.display = isActive ? "inline-flex" : "none";
+          if (link) link.style.display = isActive ? "inline-block" : "none";
+        });
+      }
+
+      function renderHeapChips(heap) {
+        const arr = heap.toArray();
+        if (arr.length === 0) return `<span class="muted">Empty (0 free bays)</span>`;
+        return `<div class="pill-list">${arr.map((item, idx) => {
+          const rootCls = idx === 0 ? "pill-root" : "";
+          const tag = idx === 0 ? "ROOT · " : `[${idx}] `;
+          return `<span class="pill ${rootCls}">${tag}${item.bayId} (${item.distance}m)</span>`;
+        }).join("")}</div>`;
+      }
+
+      function render() {
+        const state = E.loadState();
+        const { standardHeap, evHeap, activeMap, waitingQueue } = E.buildRuntimeStructures(state);
+
+        renderPresetCards(detectActivePreset(state));
+
+        // Runtime metrics
+        const m = state.lastMetrics || {};
+        document.getElementById("rt-greedy").textContent = E.formatUs(m.greedyUs || 0);
+        document.getElementById("rt-sort").textContent = E.formatUs(m.mergeSortUs || 0);
+        document.getElementById("rt-bs").textContent = E.formatUs(m.binarySearchUs || 0);
+        document.getElementById("rt-dp").textContent = E.formatUs(m.dpUs || 0);
+        document.getElementById("rt-bt").textContent = E.formatUs(m.backtrackUs || 0);
+
+        // Live Data Structures State table
+        const qItems = waitingQueue.toArray();
+        const entries = Array.from(activeMap.values()).sort((a, b) => a.bayId.localeCompare(b.bayId));
+
+        const queueChips = qItems.length === 0
+          ? `<span class="muted">Empty (0 waiting)</span>`
+          : `<div class="pill-list">${qItems.map((v, i) => `<span class="pill">#${i + 1} ${v.waitId}: ${v.plate} (${v.vehicleType})</span>`).join("")}</div>`;
+
+        const mapChips = entries.length === 0
+          ? `<span class="muted">Empty (0 active tickets)</span>`
+          : `<div class="pill-list">${entries.map((r) => `<span class="pill">${r.ticketId} &rarr; ${r.bayId} (${r.plate})</span>`).join("")}</div>`;
+
+        document.getElementById("ds-summary-body").innerHTML = `
+          <tr>
+            <td><strong>Standard Bay Min-Heap</strong></td>
+            <td class="mono">O(log B)</td>
+            <td class="mono" style="text-align:right;"><strong>${standardHeap.size()} / 10</strong></td>
+            <td>${renderHeapChips(standardHeap)}</td>
+          </tr>
+          <tr>
+            <td><strong>EV Charger Bay Min-Heap</strong></td>
+            <td class="mono">O(log B)</td>
+            <td class="mono" style="text-align:right;"><strong>${evHeap.size()} / 6</strong></td>
+            <td>${renderHeapChips(evHeap)}</td>
+          </tr>
+          <tr>
+            <td><strong>Active Vehicle Hash Map</strong></td>
+            <td class="mono">O(1) avg</td>
+            <td class="mono" style="text-align:right;"><strong>${activeMap.size} / 16</strong></td>
+            <td>${mapChips}</td>
+          </tr>
+          <tr>
+            <td><strong>FIFO Waiting Queue</strong></td>
+            <td class="mono">O(1) enq</td>
+            <td class="mono" style="text-align:right;"><strong>${qItems.length}</strong></td>
+            <td>${queueChips}</td>
+          </tr>
+        `;
+
+        // FIFO Queue detail table
+        document.getElementById("ins-queue-meta").textContent = `${qItems.length} Entries`;
+        const qBody = document.getElementById("ins-queue-body");
+        if (qItems.length === 0) {
+          qBody.innerHTML = `<tr><td colspan="7" class="muted">FIFO Waiting Queue is empty.</td></tr>`;
+        } else {
+          qBody.innerHTML = qItems.map((v, i) => `
+            <tr>
+              <td class="mono">${i === 0 ? "FRONT (#1)" : "#" + (i + 1)}</td>
+              <td class="mono">${v.waitId}</td>
+              <td class="mono">${v.plate}</td>
+              <td>${v.vehicleType}</td>
+              <td class="mono">${v.stayHours}h</td>
+              <td class="mono">${v.chargeNeeded} kWh</td>
+              <td class="mono">${v.requestedAt}</td>
+            </tr>
+          `).join("");
+        }
+
+        // Hash Map detail table
+        document.getElementById("ins-map-meta").textContent = `${activeMap.size} Entries`;
+        const mapBody = document.getElementById("ins-map-body");
+        if (entries.length === 0) {
+          mapBody.innerHTML = `<tr><td colspan="10" class="muted">Active Hash Map is empty.</td></tr>`;
+        } else {
+          mapBody.innerHTML = entries.map((r) => `
+            <tr>
+              <td class="mono"><strong>${r.ticketId}</strong></td>
+              <td class="mono">${r.plate}</td>
+              <td class="mono">${r.bayId}</td>
+              <td>${r.bayType}</td>
+              <td>${r.vehicleType}</td>
+              <td class="mono">${r.entryTime}</td>
+              <td class="mono">${r.stayHours}h</td>
+              <td class="mono">${r.chargeNeeded} kWh</td>
+              <td class="mono">${r.flexible ? "YES" : "NO"}</td>
+              <td class="mono">${r.maxWalkDist}m</td>
+            </tr>
+          `).join("");
+        }
+      }
+
+      const presetDescriptions = {
+        normal: "Loaded Preset 1 (Normal Flow): 7 mixed vehicles parked, both Min-Heaps have free bays.",
+        full_queue: "Loaded Preset 2 (Full Lot Queue): All 16 bays occupied + 3 vehicles queued in FIFO Waiting Queue.",
+        ev_bottleneck: "Loaded Preset 3 (EV Power Bottleneck): 5 EVs demanding 88 kWh vs 22 kW/hr grid budget.",
+        ev_rush: "Loaded Preset 4 (EV Rush Reassignment): All 6 EV bays full with a 2-step backtracking chain available.",
+        reset: "Cleared all 16 bays, Hash Map, and FIFO Queue."
+      };
+
+      document.querySelectorAll("[data-preset]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const key = btn.getAttribute("data-preset");
+          E.loadPreset(key);
+          showNotice("ok", presetDescriptions[key] || "Preset loaded.");
+          render();
+        });
+      });
+
+      document.getElementById("btn-run-bench").addEventListener("click", function () {
+        const state = E.loadState();
+        E.mergeSort(state.bays, "distance", "asc");
+        E.binarySearchRange(state.bays, "distance", 15, 50);
+        E.runEvPowerDP(state.gridBudgetKw, state.chargerMaxKw);
+        E.runRushBacktracking(4);
+        showNotice("ok", "Benchmarked Merge Sort, Binary Search, DP Scheduler, and Backtracking on current state.");
+        render();
+      });
+
+      window.addEventListener("storage", render);
+      render();
+    })();
+  </script>
+</body>
+
+</html>

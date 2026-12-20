@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sort &amp; Search — ParkAssign // DAA</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Workspace Navigation">
+      <div class="sidebar-brand">
+        <a href="index.html" class="brand" style="padding:0;">
+          <div class="brand-mark">P</div>
+          <div>
+            <div class="brand-title">ParkAssign <span class="brand-badge">DAA</span></div>
+            <div class="brand-sub">Smart Lot &amp; EV Allocator</div>
+          </div>
+        </a>
+      </div>
+
+      <div class="sidebar-section-label">Workspace</div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="sidebar-link">
+          <span>Parking Dashboard</span>
+          <span class="sidebar-link-tag">Greedy</span>
+        </a>
+        <a href="algorithms.html" class="sidebar-link active">
+          <span>Sort &amp; Search</span>
+          <span class="sidebar-link-tag">D&amp;C</span>
+        </a>
+        <a href="ev-scheduler.html" class="sidebar-link">
+          <span>EV Scheduler</span>
+          <span class="sidebar-link-tag">DP</span>
+        </a>
+        <a href="rush-reassign.html" class="sidebar-link">
+          <span>Rush Reassign</span>
+          <span class="sidebar-link-tag">DFS</span>
+        </a>
+        <a href="inspector.html" class="sidebar-link">
+          <span>DS Inspector</span>
+          <span class="sidebar-link-tag">State</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="index.html" class="sidebar-back">&larr; Landing Page</a>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="ws-topbar">
+        <div class="ws-topbar-left">
+          <button type="button" class="btn-back" onclick="goBack()">&larr; Back</button>
+          <span class="breadcrumb">Workspace / <strong>Sort &amp; Search</strong></span>
+        </div>
+        <span class="complexity-pill">Merge Sort O(n log n) · Binary Search O(log n)</span>
+      </header>
+
+      <main class="ws-content">
+        <div class="page-header">
+          <div>
+            <h1>Sorted View &amp; Range Lookup</h1>
+            <p class="subtitle">Divide &amp; Conquer recursive Merge Sort paired with lower/upper-bound Binary Search over live lot records.</p>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Query Parameters</h2>
+            <span class="card-meta" id="record-count">16 records</span>
+          </div>
+          <form id="query-form">
+            <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));">
+              <div class="form-row">
+                <label for="dataset">Dataset</label>
+                <select id="dataset">
+                  <option value="bays">All 16 Bays — Distance (m)</option>
+                  <option value="vehicles">Active Vehicles — Stay (hrs)</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label for="order">Sort Order</label>
+                <select id="order">
+                  <option value="asc">Ascending</option>
+                  <option value="desc">Descending</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label for="min">Range Min</label>
+                <input id="min" type="number" value="15" />
+              </div>
+              <div class="form-row">
+                <label for="max">Range Max</label>
+                <input id="max" type="number" value="45" />
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary">Run Merge Sort &amp; Binary Search</button>
+              <button type="button" class="btn btn-secondary" id="btn-full">Show Full Range</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="status-strip" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+          <div class="stat-card">
+            <div class="stat-label">Merge Sort Comparisons</div>
+            <div class="stat-value" id="c-sort">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Binary Search Comparisons</div>
+            <div class="stat-value" id="c-bs">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Range Matches</div>
+            <div class="stat-value" id="matches">0 / 16</div>
+          </div>
+        </section>
+
+        <!-- Visual Range Bar -->
+        <section class="range-bar-wrap" aria-label="Active search range window">
+          <div class="range-bar-head">
+            <span>Active Search Window: <strong class="mono" id="range-window-label">[15, 45]</strong></span>
+            <span class="mono" id="range-bounds-label">Dataset Span: 12m – 75m</span>
+          </div>
+          <div class="range-track">
+            <div class="range-window" id="range-window"></div>
+          </div>
+          <div class="range-ticks" id="range-ticks"></div>
+          <div class="range-axis">
+            <span id="axis-min">0</span>
+            <span id="axis-mid">50</span>
+            <span id="axis-max">100</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Sorted Output &amp; Binary Search Matches</h2>
+            <span class="card-meta" id="sort-summary">Sorted Ascending</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>ID</th>
+                  <th>Type</th>
+                  <th id="val-col-head">Distance (m)</th>
+                  <th>Status</th>
+                  <th>Range Match</th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      const E = window.ParkEngine;
+
+      const elDataset = document.getElementById("dataset");
+      const elOrder = document.getElementById("order");
+      const elMin = document.getElementById("min");
+      const elMax = document.getElementById("max");
+
+      function getDatasetItems() {
+        const state = E.loadState();
+        const ds = elDataset.value;
+
+        if (ds === "vehicles") {
+          const list = Object.values(state.activeVehicles || {}).map((v) => ({
+            id: v.ticketId,
+            bayId: v.bayId,
+            type: v.vehicleType,
+            stayHours: Number(v.stayHours || 1),
+            statusText: `${v.plate} (${v.bayId})`
+          }));
+          return { ds, key: "stayHours", unit: "hrs", label: "Stay (hrs)", list };
+        }
+
+        const list = state.bays.map((b) => {
+          const rec = b.occupiedBy ? state.activeVehicles[b.occupiedBy] : null;
+          return {
+            id: b.bayId,
+            bayId: b.bayId,
+            type: b.type,
+            distance: Number(b.distance),
+            statusText: rec ? `${rec.plate} (${rec.ticketId})` : "FREE"
+          };
+        });
+        return { ds, key: "distance", unit: "m", label: "Distance (m)", list };
+      }
+
+      function renderRangeBar(list, key, unit, lo, hi, matchIds) {
+        const windowEl = document.getElementById("range-window");
+        const ticksEl = document.getElementById("range-ticks");
+        const labelEl = document.getElementById("range-window-label");
+        const boundsEl = document.getElementById("range-bounds-label");
+
+        labelEl.textContent = `[${lo}${unit}, ${hi}${unit}]`;
+
+        if (list.length === 0) {
+          windowEl.style.left = "0%";
+          windowEl.style.width = "0%";
+          ticksEl.innerHTML = "";
+          boundsEl.textContent = "No active records";
+          document.getElementById("axis-min").textContent = "0";
+          document.getElementById("axis-mid").textContent = "—";
+          document.getElementById("axis-max").textContent = "0";
+          return;
+        }
+
+        const vals = list.map((x) => x[key]);
+        const dataMin = Math.min(...vals);
+        const dataMax = Math.max(...vals);
+        const spanMin = Math.min(dataMin, lo, 0);
+        const spanMax = Math.max(dataMax, hi, spanMin + 1);
+        const span = spanMax - spanMin;
+
+        const pct = (v) => Math.max(0, Math.min(100, ((v - spanMin) / span) * 100));
+        const leftPct = pct(lo);
+        const rightPct = pct(hi);
+
+        windowEl.style.left = `${leftPct}%`;
+        windowEl.style.width = `${Math.max(1.5, rightPct - leftPct)}%`;
+
+        ticksEl.innerHTML = list.map((item) => {
+          const pos = pct(item[key]);
+          const isHit = matchIds.has(item.id);
+          return `<span class="range-dot${isHit ? " hit" : ""}" style="left:${pos}%;" title="${item.id}: ${item[key]}${unit}"></span>`;
+        }).join("");
+
+        boundsEl.textContent = `Dataset Span: ${dataMin}${unit} – ${dataMax}${unit}`;
+        document.getElementById("axis-min").textContent = `${spanMin}${unit}`;
+        document.getElementById("axis-mid").textContent = `${Math.round(spanMin + span / 2)}${unit}`;
+        document.getElementById("axis-max").textContent = `${spanMax}${unit}`;
+      }
+
+      function render() {
+        const { key, unit, label, list } = getDatasetItems();
+        const order = elOrder.value;
+
+        document.getElementById("record-count").textContent = `${list.length} record${list.length === 1 ? "" : "s"}`;
+        document.getElementById("val-col-head").textContent = label;
+        document.getElementById("sort-summary").textContent =
+          order === "asc" ? "Sorted Ascending" : "Sorted Descending";
+
+        const rawMin = Number(elMin.value);
+        const rawMax = Number(elMax.value);
+        const a = Number.isFinite(rawMin) ? rawMin : 0;
+        const b = Number.isFinite(rawMax) ? rawMax : 0;
+        const lo = Math.min(a, b);
+        const hi = Math.max(a, b);
+
+        if (list.length === 0) {
+          document.getElementById("c-sort").textContent = "0";
+          document.getElementById("c-bs").textContent = "0";
+          document.getElementById("matches").textContent = "0 / 0";
+          renderRangeBar(list, key, unit, lo, hi, new Set());
+          document.getElementById("tbody").innerHTML =
+            `<tr><td colspan="6" class="muted">No active vehicles parked. Check in a vehicle or load a preset on Dashboard.</td></tr>`;
+          return;
+        }
+
+        const sortRes = E.mergeSort(list, key, order);
+        const bsRes = E.binarySearchRange(list, key, lo, hi);
+        const matchIds = new Set(bsRes.matches.map((m) => m.id));
+
+        document.getElementById("c-sort").textContent = String(sortRes.comparisons);
+        document.getElementById("c-bs").textContent = String(bsRes.comparisons);
+        document.getElementById("matches").textContent = `${bsRes.matches.length} / ${list.length}`;
+
+        renderRangeBar(list, key, unit, lo, hi, matchIds);
+
+        document.getElementById("tbody").innerHTML = sortRes.sorted.map((item, idx) => {
+          const hit = matchIds.has(item.id);
+          const badge = hit
+            ? `<span class="badge badge-primary">IN RANGE</span>`
+            : `<span class="muted">—</span>`;
+          const statusBadge = item.statusText === "FREE"
+            ? `<span class="badge badge-free">FREE</span>`
+            : `<span class="mono">${item.statusText}</span>`;
+
+          return `
+            <tr class="${hit ? "row-match" : ""}">
+              <td class="mono muted">${idx + 1}</td>
+              <td class="mono"><strong>${item.id}</strong></td>
+              <td>${item.type}</td>
+              <td class="mono">${item[key]} ${unit}</td>
+              <td>${statusBadge}</td>
+              <td>${badge}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      elDataset.addEventListener("change", function () {
+        if (elDataset.value === "vehicles") {
+          elMin.value = "1";
+          elMax.value = "4";
+        } else {
+          elMin.value = "15";
+          elMax.value = "45";
+        }
+        render();
+      });
+
+      elOrder.addEventListener("change", render);
+
+      document.getElementById("query-form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        render();
+      });
+
+      document.getElementById("btn-full").addEventListener("click", function () {
+        if (elDataset.value === "vehicles") {
+          elMin.value = "1";
+          elMax.value = "12";
+        } else {
+          elMin.value = "0";
+          elMax.value = "100";
+        }
+        render();
+      });
+
+      window.addEventListener("storage", render);
+      render();
+    })();
+  </script>
+</body>
+
+</html>

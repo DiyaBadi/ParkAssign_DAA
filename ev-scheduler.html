@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EV Power Scheduler — ParkAssign // DAA</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Workspace Navigation">
+      <div class="sidebar-brand">
+        <a href="index.html" class="brand" style="padding:0;">
+          <div class="brand-mark">P</div>
+          <div>
+            <div class="brand-title">ParkAssign <span class="brand-badge">DAA</span></div>
+            <div class="brand-sub">Smart Lot &amp; EV Allocator</div>
+          </div>
+        </a>
+      </div>
+
+      <div class="sidebar-section-label">Workspace</div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="sidebar-link">
+          <span>Parking Dashboard</span>
+          <span class="sidebar-link-tag">Greedy</span>
+        </a>
+        <a href="algorithms.html" class="sidebar-link">
+          <span>Sort &amp; Search</span>
+          <span class="sidebar-link-tag">D&amp;C</span>
+        </a>
+        <a href="ev-scheduler.html" class="sidebar-link active">
+          <span>EV Scheduler</span>
+          <span class="sidebar-link-tag">DP</span>
+        </a>
+        <a href="rush-reassign.html" class="sidebar-link">
+          <span>Rush Reassign</span>
+          <span class="sidebar-link-tag">DFS</span>
+        </a>
+        <a href="inspector.html" class="sidebar-link">
+          <span>DS Inspector</span>
+          <span class="sidebar-link-tag">State</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="index.html" class="sidebar-back">&larr; Landing Page</a>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="ws-topbar">
+        <div class="ws-topbar-left">
+          <button type="button" class="btn-back" onclick="goBack()">&larr; Back</button>
+          <span class="breadcrumb">Workspace / <strong>EV Scheduler</strong></span>
+        </div>
+        <span class="complexity-pill">Bounded Knapsack DP · O(T·M·B·C)</span>
+      </header>
+
+      <main class="ws-content">
+        <div class="page-header">
+          <div>
+            <h1>EV Power Scheduler</h1>
+            <p class="subtitle">Allocates hourly charging power via Bounded Knapsack DP within grid capacity and departure deadlines.</p>
+          </div>
+        </div>
+
+        <!-- Compact Grid & Charger Constraints -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Grid &amp; Charger Constraints</h2>
+            <span class="card-meta">Persisted in shared lot state</span>
+          </div>
+          <form id="dp-form" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end;">
+            <div class="form-row">
+              <label for="budget">Hourly Grid Budget (kW)</label>
+              <input id="budget" type="number" min="1" max="100" value="22" required />
+            </div>
+            <div class="form-row">
+              <label for="cap">Max Per-Charger Rate (kW)</label>
+              <input id="cap" type="number" min="1" max="50" value="11" required />
+            </div>
+            <div class="form-row">
+              <button type="submit" class="btn btn-primary">Run DP Schedule</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="status-strip" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+          <div class="stat-card">
+            <div class="stat-label">Charging EVs</div>
+            <div class="stat-value" id="s-count">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Delivered / Requested</div>
+            <div class="stat-value" id="s-energy">0 / 0 kWh</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Fulfillment</div>
+            <div class="stat-value" id="s-pct">100%</div>
+          </div>
+        </section>
+
+        <!-- Slot-by-EV Power Allocation Matrix -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Slot-by-EV Power Allocation Matrix</h2>
+            <span class="card-meta" id="horizon">0 slots</span>
+          </div>
+          <div class="table-wrap">
+            <table class="sticky-table">
+              <thead>
+                <tr id="m-head"></tr>
+              </thead>
+              <tbody id="m-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Per-EV Summary -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Per-EV Fulfillment Summary</h2>
+            <span class="card-meta">Ordered by Bay ID</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bay</th>
+                  <th>Ticket</th>
+                  <th>Plate</th>
+                  <th>Deadline</th>
+                  <th>Requested</th>
+                  <th>Delivered</th>
+                  <th>Unmet</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="s-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      const E = window.ParkEngine;
+
+      const elBudget = document.getElementById("budget");
+      const elCap = document.getElementById("cap");
+
+      function syncInputsFromState() {
+        const state = E.loadState();
+        elBudget.value = state.gridBudgetKw || 22;
+        elCap.value = state.chargerMaxKw || 11;
+      }
+
+      function render() {
+        const budget = Math.max(1, Math.min(100, parseInt(elBudget.value, 10) || 22));
+        const cap = Math.max(1, Math.min(50, parseInt(elCap.value, 10) || 11));
+        const res = E.runEvPowerDP(budget, cap);
+
+        const mHead = document.getElementById("m-head");
+        const mBody = document.getElementById("m-body");
+        const sBody = document.getElementById("s-body");
+
+        if (res.evList.length === 0) {
+          document.getElementById("s-count").textContent = "0";
+          document.getElementById("s-energy").textContent = "0 / 0 kWh";
+          document.getElementById("s-pct").textContent = "100%";
+          document.getElementById("horizon").textContent = "0 slots";
+          mHead.innerHTML = "<th>Hour Slot</th><th>Allocation</th><th>Slot Load / Cap</th>";
+          mBody.innerHTML = `<tr><td colspan="3" class="muted">No active EVs requiring charge. Check in an EV on Parking Dashboard or load Preset 3.</td></tr>`;
+          sBody.innerHTML = `<tr><td colspan="8" class="muted">No active charging EVs.</td></tr>`;
+          return;
+        }
+
+        const pct = res.totalRequested > 0 ? Math.round((res.totalDelivered / res.totalRequested) * 100) : 100;
+        document.getElementById("s-count").textContent = String(res.evList.length);
+        document.getElementById("s-energy").textContent = `${res.totalDelivered} / ${res.totalRequested} kWh`;
+        document.getElementById("s-pct").textContent = `${pct}%`;
+        document.getElementById("horizon").textContent = `${res.slots.length} hour slot${res.slots.length === 1 ? "" : "s"}`;
+
+        mHead.innerHTML =
+          `<th>Hour Slot</th>` +
+          res.evList.map((ev) => `<th class="mono">${ev.bayId} (${ev.stayHours}h)</th>`).join("") +
+          `<th>Slot Load / Cap</th>`;
+
+        mBody.innerHTML = res.slots.map((slot) => {
+          const cells = res.evList.map((ev, idx) => {
+            if (slot.hourSlot > ev.stayHours) {
+              return `<td class="cell-departed">Departed</td>`;
+            }
+            const k = slot.allocations[idx];
+            if (k > 0) {
+              return `<td class="cell-alloc">${k} kWh</td>`;
+            }
+            return `<td class="cell-idle">0 kWh</td>`;
+          }).join("");
+
+          return `
+            <tr>
+              <td class="mono"><strong>Hour ${slot.hourSlot}</strong></td>
+              ${cells}
+              <td class="mono"><strong>${slot.usedKw} / ${slot.budgetKw} kW</strong></td>
+            </tr>
+          `;
+        }).join("");
+
+        sBody.innerHTML = res.evList.map((ev, idx) => {
+          const got = res.deliveredPerEv[idx];
+          const rem = res.remainingPerEv[idx];
+          const badge = rem === 0
+            ? `<span class="badge badge-free">FULL</span>`
+            : `<span class="badge badge-ev">PARTIAL</span>`;
+
+          return `
+            <tr>
+              <td class="mono"><strong>${ev.bayId}</strong></td>
+              <td class="mono">${ev.ticketId}</td>
+              <td class="mono">${ev.plate}</td>
+              <td class="mono">${ev.stayHours}h</td>
+              <td class="mono">${ev.chargeNeeded} kWh</td>
+              <td class="mono">${got} kWh</td>
+              <td class="mono">${rem} kWh</td>
+              <td>${badge}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("dp-form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        render();
+      });
+
+      window.addEventListener("storage", function () {
+        syncInputsFromState();
+        render();
+      });
+
+      syncInputsFromState();
+      render();
+    })();
+  </script>
+</body>
+
+</html>
